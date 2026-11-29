@@ -1,8 +1,37 @@
 # Bizonyítéknyilvántartás
 
+## 2026-11-28 — Hiányjegyzék develop ágak szerinti újraellenőrzése
+
+- Dokumentáció: `inventory-management-documentation`, `feature/structure` @ `02d489821b11c47778a70fdeca7585ec62d114ca`.
+- Backend: `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`.
+- Frontend: `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`.
+- PDF-renderer: `develop` @ `082606d06e205ea86b9475cafe3dafdb7c1ad7ed`; a munkafa `README.md` módosítást tartalmazott, ezért a változatlan forrásfájlokból következtettem.
+- Feloldott tételek: H-001 — `PasswordSetupRequest.oneTimeCode` szükséges, az `AuthServiceImpl.handleSetupOfNewPassword` a hash alapján zárolt rekordot és lejáratot ellenőriz, majd a jelszó mentése után törli az egyszer használatos kódot; H-008 — `DocumentPrefixController.update` `@AdminOnly` annotációt kapott; H-010 — `MediaCleanupService.cleanupOrphanedMedia` az eredeti objektum mellett a nem null bélyegkép-útvonalat is törli.
+- Elavult flow miatt kivett tétel: H-003 a külön emailkód-újraküldési kérdést a korábbi elsőbelépési folyamathoz kötötte. A jelenlegi flow-t a `LoginScreen` email+jelszó beküldése, illetve a `SetupPasswordScreen` egyszer használatos setup-tokenje határozza meg; a régi IM-9 leírás önmagában nem indokol külön nyitott hiányt.
+- H-004 ellenőrzése: a `LoginSessionService.createTemporarySessionWithExpiry` Redis `SET` hívása TTL-t ad a tokennek; az alkalmazás alapértéke 8 perc (`application.yml`), a helyi `.env` ugyanezt állítja. A `consumeSessionToken` Redis `GET`, a sikeres TOTP-folyamat pedig törli a tokent. A TTL lejáratot ad, de az egyszeri felhasználást önmagában nem oldja meg; a hibás/párhuzamos próbák futtatását nem végeztem.
+- H-009 státuszának pontosítása: `CompanyController`-ben nincs cég-létrehozó végpont; az `InitialDataSeeder` csak üres céglista esetén hoz létre egy céget; `UserFacadeImpl.registerUser` az aktuális felhasználó cégéhez rendeli az új fiókot. Ezért a vállalatközi média-hozzáférés nem normál alkalmazásfolyamatban elérhető, aktuális hiányként került ki a hiányjegyzékből. A média tulajdonellenőrzése későbbi többcégesség vagy kézi adatbázis-betöltés esetén vizsgálandó. Valós adatbázis többcégességét nem ellenőriztem.
+- Fennmaradó korlát: ezek statikus kódellenőrzések; regressziós tesztet/futtatást nem végeztem. H-001 és H-008 kódoldali aggálya feloldódott, de futó hozzáférési folyamatok teljes körű igazolását ez nem jelenti.
+- H-012 pontosítása: a frontend develop ágban a dashboard adatlekéréssel, mutatókkal, készletpanelekkel és diagramokkal rendelkezik; a Reports és Sales útvonalak és képernyők a vizsgált commitban már nem szerepelnek. A Jira-státuszok és a mostani kód közötti eltérés rendezéséhez továbbra is szükséges a követelményforrás.
+- A `features/` jelenlegi állapotát a három alkalmazás-repository fenti `develop` commitjaival funkcióterületenként összevetettem. Az újonnan dokumentált, korábbi leírásokhoz képest hozzáadott vagy módosult területek: meghívó-tokenes jelszóbeállítás és jelszavas login; felhasználói nyelvváltó; partneri számlázási adatok; termék minimumkészlet; készletfelvétel és hatályos idő szerinti pillanatkép; kereskedelmi és közvetlen teljesítési előnézet; dashboard; tartós aszinkron outbox/email/PDF/bélyegkép-folyamat. A Reports/Sales route-ok eltávolítását is rögzítettem. Részletes fájl- és szimbólumszintű nyomvonal az egyes fejezetekben követhető; ez a leltár statikus kódvizsgálat, nem teljes futási vagy elfogadási teszt.
+
+## BIZ-AUTH-009 — Email-felderítés a jelenlegi jelszavas bejelentkezésben
+
+- Állítás: a frontend a bejelentkezési kéréssel együtt küldi az emailcímet és a jelszót; a backend a nem létező emailcímhez tartozó `NotFoundException`-t és az `AuthenticationException`-t is `auth.invalid-credentials` hibává alakítja.
+- Érintett fejezet: `features/fiokaktivalas-es-hitelesites.md`, bejelentkezés.
+- Jelleg: megvalósítás.
+- Állapot: igazolt a kódban.
+- Forrás: frontend `develop` @ `3d8c0e0a19fbd0f67c162ebcac9b47fa3339ba84`; `features/auth/screens/LoginScreen.tsx`, `onSubmit`. Backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`; `features/auth/dto/LoginRequest.java`, `features/auth/AuthController.java`, `features/auth/facade/impl/AuthFacadeImpl.java`, `handleLogin`.
+- Futtatás: nem történt.
+- Korlát: statikus kódút-ellenőrzés; tényleges HTTP-státusz, választest, lokalizált toast és időzítési különbség összehasonlító futtatása nem történt.
+- Megjegyzés: a korábbi BIZ-AUTH-004 a régi `check-first-login` útvonalat és `LoginStartScreen`-t írja le. Az új login flow alapján elavult; nem bizonyíték a jelenlegi bejelentkezési folyamatra.
+
 Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgált forráskódhoz. A forráskód-tények a rögzített commitokon olvasott kódra vonatkoznak; futtatási eredményként egyik sem értelmezhető.
 
-## BIZ-AUTH-001 — emailkód létrehozása és ellenőrzése
+Az alábbi régebbi BIZ-bejegyzések forrásmezője megadja, mely korábbi ágra és commitra vonatkoznak. Ha a forrás nem a fenti 2026-11-28-i `develop` snapshot, akkor az bejegyzés történeti bizonyíték, és nem írja felül a feature-fájlokban rögzített aktuális állapotot. Különösen a korábbi elsőbelépési flow, dashboard, beállításvalidáció, médiatakarítás, termék- és partnermezők leírásai változtak azóta.
+
+## BIZ-AUTH-001 — korábbi emailkódos aktiválási folyamat (történeti)
+
+> Történeti bizonyíték a régi `feature/IM-63` állapotról. A jelenlegi `develop` flow meghívólinkes, hash-elt setup-tokenre épül; ezt a bejegyzést nem szabad jelenlegi működés leírására használni.
 
 - Állítás: első belépéshez a backend UUID-ből képzett emailkódot hoz létre, 30 perces lejárattal; egyező email és kód, valamint érvényes lejárat után törli a rekordot.
 - Érintett fejezet: `features/fiokaktivalas-es-hitelesites.md`, „Első belépés és emailkód”.
@@ -12,7 +41,9 @@ Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgá
 - Futtatás: nem történt.
 - Korlát: a tényleges emailkézbesítés és az adatbázis-futtatás nem ellenőrzött.
 
-## BIZ-AUTH-002 — a jelszóvalidáció és kódolás
+## BIZ-AUTH-002 — korábbi emailkódos aktiváláshoz rögzített jelszóvalidáció (történeti)
+
+> A megadott kódhelyek egy régi ágra mutatnak. A jelenlegi állításokat a `features/fiokaktivalas-es-hitelesites.md` és a fenti `develop` snapshot szerint kell kezelni.
 
 - Állítás: a backend legalább nyolc karaktert, kis- és nagybetűt, számot és speciális karaktert követel; tiltja a három egyező szomszédos karaktert és a négy karakteres növekvő/csökkenő ASCII-sorozatot; a tárolás előtt BCrypt-et használ.
 - Érintett fejezet: `features/fiokaktivalas-es-hitelesites.md`, „Adatok és invariánsok”.
@@ -38,11 +69,11 @@ Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgá
 - Állítás: a `check-first-login` csak megtalált felhasználónál ad választ, amelyben az `emailRegistered` értéke igaz; nem létező emailnél a szolgáltatás felhasználóhiány-kivételt dob. A frontend ezt hibaként jelzi, és nem irányítja a felhasználót a jelszavas bejelentkezési oldalra.
 - Érintett fejezet: `features/fiokaktivalas-es-hitelesites.md`, „Első belépés és emailkód”.
 - Jelleg: megvalósítás.
-- Állapot: igazolt a kódban.
+- Állapot: történeti, az akkori `feature/IM-63` kódra igazolt; a jelenlegi develop login flow-ra elavult.
 - Forrás: frontend `feature/IM-63` @ `07d40bf90140d88df760369994a331bc70893f34`; `LoginStartScreen.onSubmit`. Backend `feature/IM-63` @ `81c7b98f2bbde0093eaf62ba1b52f18724b88f44`; `AuthServiceImpl.checkIfFirstLogin`, `UserServiceImpl.findUserByEmailOrThrow`, `CheckFirstLoginResponse`.
 - Futtatás: nem történt.
 - Korlát: a pontos HTTP-státusz és a felhasználó számára megjelenő lokalizált szöveg futtatással nincs ellenőrizve.
-- Teendő: a Jira IM-4 és a tényleges működés közti eltérés szerzői/döntési tisztázása.
+- Megjegyzés: a jelenlegi jelszavas login flow ellenőrzését lásd a BIZ-AUTH-009 bejegyzésben.
 
 ## BIZ-AUTH-005 — kétfaktoros hitelesítés paraméterei
 
@@ -176,7 +207,9 @@ Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgá
 - Futtatás: nem alkalmazható.
 - Korlát: a `Testing` Jira-állapot, a README leírása és a tesztfájlok jelenléte nem igazol sikeres tesztfutást.
 
-## BIZ-SET-001 — cégadatok és számlázási adatok
+## BIZ-SET-001 — cégadatok és számlázási adatok (korábbi snapshot)
+
+> A `feature/IM-63` hivatkozás és a validáció hiányáról szóló megjegyzés elavult. A jelenlegi `develop` DTO-k és validáció a `features/cegbeallitasok-es-penznemek.md` leírásában szerepel.
 
 - Állítás: a vállalati alapadatok külön, számlázási adatok külön végponton olvashatók/módosíthatók; a módosítások Admin szerepkört igényelnek a controller annotációja szerint.
 - Érintett fejezet: `features/cegbeallitasok-es-penznemek.md`, „Backend-adatok és végpontok”.
@@ -186,7 +219,9 @@ Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgá
 - Futtatás: nem történt.
 - Korlát: a DTO-k és végpontok futó validációja nincs ellenőrizve; a DTO-kon nem találtam Bean Validation annotációt.
 
-## BIZ-SET-002 — vállalati logó, pénznem és bizonylatelőtagok
+## BIZ-SET-002 — vállalati logó, pénznem és bizonylatelőtagok (korábbi snapshot)
+
+> A prefix-végpontok jogosultságáról szóló régi megállapítás nem aktuális: a `POST` Admin-védett, a `GET` nem kap külön Admin annotációt a jelenlegi `develop` kódban.
 
 - Állítás: a logó médiaeszköz-azonosítóval kapcsolódik a vállalathoz; a cég pénznemet választhat a közös pénznemtörzsből; a bizonylatelőtagok cégenként tároltak, alapértelmezésük és részleges konfigurációjuk eltérő lekérdezési ágat követ.
 - Érintett fejezet: `features/cegbeallitasok-es-penznemek.md`.
@@ -226,7 +261,9 @@ Ez a munkajegyzet a `features/` funkcióleírások állításait köti a vizsgá
 - Futtatás: nem történt.
 - Korlát: objektumtár- és adatbázismellékhatások nem futtattak; a törlés teljes tranzakciós viselkedése nincs igazolva.
 
-## BIZ-SHELL-001 — irányítópult-, jelentés- és értékesítésoldalak
+## BIZ-SHELL-001 — korábbi üres irányítópult-, jelentés- és értékesítésoldalak (történeti)
+
+> Ez a frontend `d237b...` állapotára vonatkozó megfigyelés. A jelenlegi dashboard funkcionális; a Reports/Sales route-ok és képernyők törölve lettek. Lásd a `features/iranyitopult-jelentesek-es-ertekesites.md` aktuális leírását.
 
 - Állítás: a három vizsgált frontend képernyő címsort renderel, de a komponensekben nem található lekérdezés vagy felhasználói funkció; a backend `src` területén nem találtam megfelelő önálló domént.
 - Érintett fejezet: `features/iranyitopult-jelentesek-es-ertekesites.md`.

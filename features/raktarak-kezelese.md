@@ -8,7 +8,7 @@ A raktárkezelés a bejelentkezett vállalathoz tartozó raktárak listázását
 
 1. A felhasználó megnyitja a raktárak oldalát. A frontend lekéri a bejelentkezett vállalat raktárait, majd név szerint rendezi és táblázatban mutatja a nevet, kódot, típust, címet és állapotot.
 2. Az oldal kliensoldalon név, kód, típus és cím szerint kereshető, az állapot pedig `ACTIVE`, `ARCHIVED` vagy összes raktár értékre szűrhető.
-3. `ADMIN` szerepkörű felhasználó új raktárat hozhat létre vagy módosíthatja a kijelölt raktár adatait. A raktár neve, kódja, típusa és opcionális címe szerkeszthető.
+3. `ADMIN` szerepkörű felhasználó új raktárat hozhat létre vagy módosíthatja a kijelölt raktár adatait. A raktár neve, kódja, típusa és opcionális címe szerkeszthető. A cím országkódját, telefonszámát és emailcímét a backend formátum szerint is validálja.
 4. A kijelölt aktív raktár archiválása előtt a backend ellenőrzi, hogy nincs-e nem nulla vagy null mennyiségű készletegyenleg-sora. Pozitív, negatív vagy null mennyiségű adatként jelölt egyenleg megakadályozza az archiválást; a pontos nulla sorok megmaradhatnak.
 5. Archivált raktár visszaállítható `ACTIVE` állapotba. Az archiválás és visszaállítás után a frontend frissíti a raktárlistát.
 
@@ -18,7 +18,7 @@ A `GET /api/v1/warehouses` a `CurrentCompanyProvider` által meghatározott vál
 
 A módosítás és archiválás a vállalathoz tartozó raktárt zárolt lekérdezéssel tölti be. A `TRANSIT` típusra vagy típusból történő váltás nem engedélyezett, ha a raktár egyenlege nem nulla. Archiváláskor a service elutasítja a már archivált raktárat. A visszaállítás csak `ARCHIVED` állapotból történhet.
 
-A raktártípusok a kódban `STANDARD`, `VIRTUAL`, `TRANSIT` és `QUARANTINE`; az állapotok `ACTIVE` és `ARCHIVED`. A karanténraktárat a raktárszolgáltatás szükség esetén automatikusan létre tudja hozni. Ha már létezik `QUARANTINE` típusú archivált raktár, az `ensureQuarantineWarehouse` aktiválja; új raktárnál a szolgáltatás alapértelmezett nevet és kódot ad, ütközéskor a vállalat azonosítóját használja kiegészítésként.
+A raktártípusok a kódban `STANDARD`, `VIRTUAL`, `TRANSIT` és `QUARANTINE`; az állapotok `ACTIVE` és `ARCHIVED`. A karanténraktárat a raktárszolgáltatás szükség esetén automatikusan létre tudja hozni. Ha már létezik `QUARANTINE` típusú archivált raktár, az `ensureQuarantineWarehouse` aktiválja; új raktárnál a szolgáltatás alapértelmezett nevet és kódot ad, ütközéskor a vállalat azonosítóját használja kiegészítésként. A felhasználói űrlap országválasztót ad; a backend kétbetűs országkódot, E.164 formátumú telefonszámot és emailformátumot kér a megadott mezőkhöz.
 
 A készletmozgás-rögzítő service elutasítja az archivált raktárba történő könyvelést. A raktárlista minden státuszt visszaad, a készletegyenleg-lista viszont csak aktív raktárakhoz készít sorokat. A mozgástörténeti lekérdezés nem szűr státusz szerint, ezért az archivált raktárhoz tartozó korábbi mozgások is lekérdezhetők.
 
@@ -40,7 +40,7 @@ A backend minden raktárlekérdezést és -módosítást az aktuális vállalat 
 - Név és kód vállalaton belül egyedi. A kód tárolás előtt nagybetűsödik; a név kis- és nagybetűit a szolgáltatás nem normalizálja.
 - Nulla készlet esetén az archiválás megengedett akkor is, ha nulla mennyiségű egyenlegsor megmarad. Null mennyiséget tartalmazó adatbázis-sor az archiváláskor blokkoló feltétel.
 - A kódban megjelenő `QUARANTINE` típus a régebbi warehouse Jira-leírásban nem szerepelt; a jelenlegi implementáció és a későbbi visszáru-folyamat részeként kell kezelni.
-- A warehouse kód dokumentumokban tárolt történeti pillanatképének teljes kódútját ez a leírás nem ellenőrzi; a `feature/IM-63` bizonylatfájlokban nem commitolt változások vannak.
+- A dokumentumokban tárolt raktárnév-/kódpillanatkép létrehozási és visszaolvasási útja nem része ennek a raktár-adminisztrációs leírásnak; a bizonylat- és PDF-kód külön fejezetben tárgyalható.
 
 ## Kapcsolódó funkciók
 
@@ -61,8 +61,8 @@ A backend minden raktárlekérdezést és -módosítást az aktuális vállalat 
 
 ## Ellenőrzési bizonyíték
 
-- Repository / ág / commit: frontend `feature/IM-63` @ `07d40bf90140d88df760369994a331bc70893f34`; backend `feature/IM-63` @ `81c7b98f2bbde0093eaf62ba1b52f18724b88f44`.
-- Munkafa: a frontend raktárfájljai és a backend raktár-/készletfájljai nem módosultak; a backendben ettől elkülönülő bizonylat- és felhasználólistázási módosítások vannak.
+- Repository / ág / commit: frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`.
+- Munkafa: a frontend és backend munkafája tiszta volt. A raktárcím DTO országkód-, E.164 telefonszám- és email-formátumellenőrzést tartalmaz; az űrlap országválasztót jelenít meg.
 - Jira: az [IM-45](https://szaboroland1213.atlassian.net/browse/IM-45), [IM-46](https://szaboroland1213.atlassian.net/browse/IM-46) és [IM-47](https://szaboroland1213.atlassian.net/browse/IM-47) a raktárkezelés tervezett viselkedését rögzíti; az [IM-62](https://szaboroland1213.atlassian.net/browse/IM-62) későbbi raktári műveletei közé sorolja a karanténraktárat. A jegyek `Testing` állapota nem futtatási bizonyíték.
 - Futtatás: nem történt; teszteredményről nem állítok semmit.
 - Korlát: statikus kódáttekintés; nem futtattam többvállalatos API-kéréseket vagy archiválási/maradékegyenleg-eseteket.

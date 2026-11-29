@@ -20,7 +20,7 @@ A `POST /api/v1/documents/{id}/pdf` végpont PDF-generálást ütemez. A nyelv a
 
 Az indítás új `GENERATED_PDF` rekordot hoz létre `QUEUED` státusszal, próbálkozásszámmal és nyelvi kóddal, majd `DOCUMENT_PDF` háttérfeladatot tesz az outboxba. Egyszerre futó vagy sorban álló PDF esetén újabb nem retry feladat nem kerül sorba. Azonos dokumentumhoz tartozó korábbi próbálkozások lánca a `parentFile` kapcsolaton követhető. Az újrapróbálás (`/pdf/retry`) nem piszkozat dokumentumon, kötelező idempotenciakulccsal, sikertelen korábbi kísérlet után és folyamatban lévő munka nélkül indítható.
 
-A háttérfeldolgozó ellenőrzi a feladatburkot és a dokumentum vállalati hatókörét, a rekordot `PROCESSING` állapotba állítja, majd a PDF-renderelő szolgáltatáshoz küldi a lokalizált HTML-t és PDF-opciókat. Siker esetén a PDF az objektumtárba kerül, a médiahasználat `DOCUMENT_PDF` típusú, a fájl állapota `COMPLETED`, az outbox üzenet `SENT` lesz. A hiba újrapróbálást vagy végleges `FAILED` állapotot eredményez a konfigurált próbaszám alapján; a pontos futási viselkedést nem ellenőriztem.
+A háttérfeldolgozó ellenőrzi a feladatburkot és a dokumentum vállalati hatókörét, a rekordot `PROCESSING` állapotba állítja, majd a PDF-renderelő szolgáltatáshoz küldi a lokalizált HTML-t és PDF-opciókat. A backend `DOCUMENT_PDF_RENDERER_URL`, `DOCUMENT_PDF_RENDERER_PATH` és `DOCUMENT_PDF_RENDERER_TOKEN` konfigurációt használ; a token fejlécet csak nem üres beállításnál küldi. A renderkérés A4-es, álló lapot és 10 mm-es margót ad meg. Siker esetén a PDF az objektumtárba kerül, a médiahasználat `DOCUMENT_PDF` típusú, a fájl állapota `COMPLETED`, az outbox üzenet `SENT` lesz. A hiba újrapróbálást vagy végleges `FAILED` fájlállapotot eredményez; a backend alapértelmezett maximális kísérletszáma öt, a pontos futási viselkedést nem ellenőriztem.
 
 ### Dokumentumtevékenység
 
@@ -51,4 +51,4 @@ Jira `IM-70`–`IM-71` a fájl- és PDF-feladatokat a lekérdezéskor `Testing` 
 | Frontend és renderer | Frontend `features/documents` és `API_CONTRACT.md`; a külön renderer leírása: [PDF-renderelő szolgáltatás](../pdf-renderelo-szolgaltatas.md) |
 | Jira-terv | `IM-70`, `IM-71` |
 
-**Vizsgált verzió:** backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`; frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0`. A backend lokalizációs és tesztfájl-változásai a munkafában nem igazolják vagy változtatják meg az itt leírt működést; a kódútak a rögzített commitból származnak.
+**Vizsgált verzió:** backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`; frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; PDF-renderer `develop` @ `082606d06e205ea86b9475cafe3dafdb7c1ad7ed`. A backend PDF-fogyasztó, HTML-gyár, konfiguráció, frontend PDF/fájl műveletek és külön renderer szerződését statikusan összevetettem. Futtatást nem végeztem, így a konfiguráció tényleges együttállása és a PDF-feldolgozás sikere nem igazolt.

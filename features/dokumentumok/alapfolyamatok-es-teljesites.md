@@ -26,6 +26,8 @@ A `POST /api/v1/documents/{id}/confirm` a piszkozat vagy elküldött beszerzési
 
 Átvételi vagy kiszállítási bizonylat rendelés teljesítésére a `/fulfillments/drafts` végponton hozható létre. Az egyes bizonylatsorok forrásrendelési sorhoz rendelhetők; a backend a már teljesített mennyiséget és a lezárt maradékot figyelembe veszi, és nem enged a fennmaradó mennyiségnél többet hozzárendelni. A teljesítés előnézeti végpontja soronkénti érvényességi és készletellenőrzést ad vissza.
 
+A jelenlegi backend az előnézethez önálló, forrásrendelés nélküli közvetlen átvételi/kiszállítási kérést is elfogad, ha a típus, raktár és soradatok meg vannak adva. Az előnézet validációs eredmény, nem rögzít dokumentumot vagy készletmozgást; a tényleges könyvelés külön bizonylat- és post művelet.
+
 A `/api/v1/documents/{id}/post` végpont `Idempotency-Key` és `If-Match` fejlécet vár. A szerver zárolja a dokumentumot, ellenőrzi az állapotot, a sorokat, a forráshoz rendelt mennyiségeket és a készlet-előnézetet, majd a készletkönyvelést és a dokumentumállapot-változást tranzakcióban végzi. Ismételt idempotenciakulcs esetén a korábban létrejött könyvelést keresi vissza. Sikeres részleges teljesítés után a forrásrendelés `PARTIALLY_COMPLETED`, teljes mennyiség vagy lezárt maradék esetén `COMPLETED` állapotba kerülhet.
 
 Készlethiány esetén a könyvelési kód a sorokhoz kapcsolt hibaadatokkal tér vissza; a felületen megjelenő teljes hibaüzenetet futtatással nem ellenőriztem. Az eredményes könyvelés készletmozgást és dokumentum-tevékenységet is létrehoz.
@@ -51,9 +53,9 @@ A dokumentum entitás verziómezőt használ. A módosító és könyvelő műve
 
 ## Kapcsolódó fejezetek
 
-- A raktári átadás, visszáru, leltár és javítás külön dokumentumként készül; a részletes kódellenőrzés még hátravan.
+- A raktári átadás, visszáru, leltár és javítás részleteit a [raktári műveletek](raktari-muveletek.md) dokumentum tárgyalja.
 - [Fájlok, PDF-ek és eseménytörténet](fajlok-pdf-es-esemenytortenet.md): bizonylathoz kapcsolt fájlok és napló.
-- A kereskedelmi bizonylatok és egyeztetés külön dokumentumként készül; a kapcsolódó Jira-alfeladatok egy része még `To Do` állapotú.
+- A kereskedelmi bizonylatok és egyeztetés részleteit a [kereskedelmi munkafolyamat](kereskedelmi-bizonylatok-es-egyeztetes.md) írja le.
 - [Készletlekérdezés és mozgástörténet](../keszletek-es-mozgastortenet.md): könyvelt készletváltozások megjelenítése.
 
 ## Ellenőrzési bizonyíték és korlátok
@@ -72,4 +74,4 @@ Jira `IM-59` szerint az alapfolyamat része a beszerzési/értékesítési rende
 | Frontend | `features/documents/screens/DocumentsScreen`, `DocumentQueue`, `DocumentDraftEditor`, `CreateDocumentDialog`, `FulfillmentDialog`, `DocumentService`, `documentQueries` |
 | Jira-terv | `IM-59`–`IM-61`, `IM-68`–`IM-69` |
 
-**Vizsgált verzió:** backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`; frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0`. A backend munkafájában dokumentum-lokalizációs és tesztmódosítások voltak; az áttekintett munkafolyamat-osztályok nem szerepeltek a státuszkimenet módosított fájljai között. A frontend státuszkimenet nem adott módosított fájllistát.
+**Vizsgált verzió:** backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`; frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`. A controller végpontjainak `@Valid` használatát és a teljesítési előnézet forrás nélküli kódútját is áttekintettem. Statikus ellenőrzés történt; dokumentumfolyamatot nem futtattam.

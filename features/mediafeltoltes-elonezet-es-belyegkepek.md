@@ -24,7 +24,7 @@ A `GET /api/v1/media/{id}/thumbnail/preview` bélyegkép-előnézeti végpont a 
 
 A `DELETE /api/v1/media/{id}` végpont elfogadja a törlési kérést, a facade pedig a vizsgált kód szerint törli az eredeti objektumot, a bélyegképet, ha annak útvonala ismert, majd az adatbázisrekordot. Ebben a facade-útvonalban nem találtam olyan használatszám-ellenőrzést, amely megakadályozná egy más kapcsolathoz rendelt médiaeszköz törlését. Ez eltér attól a vállalati logócsere-folyamattól, amely a régi logó más használatát ellenőrzi, mielőtt a médiaeszközt eltávolítja.
 
-A napi ütemezésű takarító feladat a 24 óránál régebbi, használat nélküli médiaeszközöket keresi meg, és törli az eredeti objektumot, majd az adatbázisrekordot. A vizsgált takarító kód az eredeti `objectPath` törlését mutatja; a `thumbnailObjectPath` külön törlése ebben az útvonalban nem látható. Emiatt a már létrejött bélyegképek objektumtárbeli takarítása nyitott ellenőrzési pont. Maga az ütemezett feladat nem futott le a dokumentációs áttekintés során.
+A napi ütemezésű takarító feladat a 24 óránál régebbi, használat nélküli médiaeszközöket keresi meg, majd az eredeti objektum mellett a nem üres `thumbnailObjectPath` objektumot is törli, végül eltávolítja az adatbázisrekordot. Az egyedi `deleteAsset` útvonal szintén eltávolítja a bélyegképet, ha van ilyen. A kód a törlési hívásokat megmutatja, de az ütemezett feladatot és az objektumtár tényleges állapotát nem futtattam.
 
 ## Jogosultság és adatvédelem
 
@@ -40,6 +40,6 @@ A médiaeszköz törlése és előnézete ezért további felülvizsgálatot ig�
 
 ## Ellenőrzési bizonyíték és korlátok
 
-Statikus kódáttekintés történt a backend `feature/IM-63` ág `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058` commitján, valamint a frontend `feature/IM-63` ág `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0` commitján. A fő kódutak: backend `MediaAssetController`, `MediaAssetFacadeImpl`, `ProductThumbnailService`, a thumbnail outbox-feldolgozó, `ThumbnailImageProcessor` és `MediaCleanupService`; frontend `MediaService.ts`, `ObjectStorageService.ts`, `mediaQueries.ts` és `usePresignedMediaRefresher.ts`.
+Statikus kódáttekintés történt a backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`, valamint a frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b` commitján. A fő kódutak: backend `MediaAssetController`, `MediaAssetFacadeImpl`, `ProductThumbnailService`, a thumbnail outbox-feldolgozó, `ThumbnailImageProcessor` és `MediaCleanupService`; frontend `MediaService.ts`, `ObjectStorageService.ts`, `mediaQueries.ts` és `usePresignedMediaRefresher.ts`.
 
 Nem futtattam tesztet vagy alkalmazást, és nem töltöttem fel/töröltem objektumot. A dokumentum a kódban látható algoritmust és konfigurált időtartamokat írja le; a futó objektumtár-viselkedés, az ütemező és az outbox-feldolgozás eredményét nem igazolja.

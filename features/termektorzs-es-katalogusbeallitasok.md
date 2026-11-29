@@ -16,7 +16,7 @@ A termékadatlap egyetlen terméket mutat meg. A felület részletezi az azonos�
 
 Az `ADMIN` és `MANAGER` szerepkörű felhasználó hozhat létre, módosíthat, archiválhat és állíthat vissza terméket. Létrehozáskor a backend a terméket az aktuális vállalathoz rendeli, alapállapotként `ACTIVE` értéket ad, és vállalaton belül ellenőrzi az SKU egyediségét. Módosításkor ugyanez az egyediség-ellenőrzés fut, kizárva a módosított terméket.
 
-A termékadatok között SKU, EAN, név, leírás, márka, státusz, fő- és opcionális másodlagos mértékegység, átváltási tényező, pénznem, nettó ár, önköltségi ár, áfakulcs, fizikai méretek, kategóriák, attribútumértékek és képreferenciák szerepelhetnek. A fő mértékegység kötelező. Másodlagos egység csak pozitív átváltási tényezővel adható meg, és nem egyezhet a fő egységgel. Ha már van a termékhez készletmozgás, a fő- vagy másodlagos egység nem cserélhető le.
+A termékadatok között SKU, EAN, név, opcionális minimális készletmennyiség, leírás, márka, státusz, fő- és opcionális másodlagos mértékegység, átváltási tényező, pénznem, nettó ár, önköltségi ár, áfakulcs, fizikai méretek, kategóriák, attribútumértékek és képreferenciák szerepelhetnek. A minimális készletmennyiséget a fő mértékegységben kell megadni; nemnegatív, legfeljebb 16 egész és 8 tört számjegyű értékként validálja a backend. Null érték megengedett, a hiányzó érték nem állít be küszöböt. A fő mértékegység kötelező. Másodlagos egység csak pozitív átváltási tényezővel adható meg, és nem egyezhet a fő egységgel. Ha már van a termékhez készletmozgás, a fő- vagy másodlagos egység nem cserélhető le.
 
 Az új termék a felületen piszkozatként menthető vagy aktívként közzétehető. Az alkalmazásprogramozási felület (API) `ARCHIVED` státuszt nem fogad el a termékadatokban; az archiválás külön végponttal, időbélyeg rögzítésével történik. Visszaállításkor a törlési időbélyeg törlődik. A forrás alapján az archiválás nem törli fizikailag a termék rekordját.
 
@@ -40,7 +40,7 @@ Frissítésnél a `imageAssetIds` mező elhagyása megőrzi a jelenlegi képeket
 
 - [Készletlekérdezés és mozgástörténet](keszletek-es-mozgastortenet.md): termékhez tartozó raktári egyenlegek és mozgások.
 - [Raktárak kezelése](raktarak-kezelese.md): a termék adatlapján megjelenő raktári készlet raktárdimenziója.
-- Médiafeltöltés és bélyegkép-előnézet: a termékképekhez használt közös médiafolyamat; külön dokumentáció még nincs.
+- [Médiafeltöltés, előnézet és bélyegképek](mediafeltoltes-elonezet-es-belyegkepek.md): a termékképekhez használt közös médiafolyamat.
 
 ## Jogosultság és hitelesítés
 
@@ -49,6 +49,7 @@ A terméklista és az egyedi termék lekérése olvasási művelet. A létrehoz�
 ## Adatok és invariánsok
 
 - A termék SKU-ja vállalaton belül egyedi; a backend az SKU elejéről és végéről eltávolítja a szóközöket.
+- A minimális készletküszöb opcionális és a fő mértékegységhez tartozik. Az irányítópult jelzése a raktárankénti aktuális mennyiségek összege és a termékküszöb összevetéséből készül; az irányítópult adatkorlátait a [dashboard leírása](iranyitopult-jelentesek-es-ertekesites.md) részletezi.
 - A termék és kategória-, márka- és attribútum-hozzárendelései az aktuális vállalat kontextusában kezeltek.
 - A másodlagos egységhez tartozó átváltási tényező pozitív; mozgástörténettel rendelkező terméknél a mértékegység-pár nem módosítható.
 - Az árak és a készletmennyiségek eltérő célú adatok; a termékdokumentum nem állít készlettranzakciót.
@@ -76,5 +77,5 @@ Jira a termékoldal feladatcsaládját (`IM-36`–`IM-38`) és a termékképek f
 | Frontend termékfolyam | Frontend `features/products/services/ProductService`, `queries/productQueries`, `components/ProductsTable`, `components/ProductFormDialog`, `screens/ProductDetailsScreen`, `features/products/schemas/productSchemas` |
 | Jira-terv | `IM-36`, `IM-37`, `IM-38`, `IM-49`, `IM-50`, `IM-86` |
 
-**Verziómegjegyzés:** a frontend commitja `07d40bf90140d88df760369994a331bc70893f34` (`feature/IM-63`). A backend olvasott HEAD-je `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058` (`feature/IM-63`), amely eltér a jegyzék korábban rögzített backend-commitjától. A backend munkafa-állapotot a környezeti streamhibák miatt nem tudtam egyértelműen kiolvasni; ezért a kódhelyek commitazonossága ismert, de a nem commitolt termékkód-módosítás hiánya nem igazolt.
+**Vizsgált verzió:** frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`. A termékűrlap, DTO, mapper és `027-product-minimum-stock.xml` migráció alapján a minimumküszöb új, nullable mező a termékadatlapon és API-válaszban. Statikus áttekintés történt; adatbázis-migrációt és tesztet nem futtattam.
 

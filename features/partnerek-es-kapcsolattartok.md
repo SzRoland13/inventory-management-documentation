@@ -10,9 +10,9 @@ A partner-nyilvántartás a vállalathoz tartozó vevőket és szállítókat ke
 
 A `GET /api/v1/partners` végpont az aktuális vállalat partnereit név szerint rendezve adja vissza. Az opcionális `archived` paraméterrel az aktív vagy archivált rekordok szűrhetők; paraméter nélkül mindkét csoport szerepel a válaszban. A `GET /api/v1/partners/{id}` egyetlen, az aktuális vállalathoz tartozó partnert olvas le. A válasz a partner alapadatai mellett a kapcsolattartókat és azok archiváltsági jelzőjét is tartalmazza.
 
-A partner kötelező neve legfeljebb 255 karakter, típusa kötelező enumérték, adószáma opcionális és legfeljebb 50 karakter. A típus értéke `CUSTOMER`, `SUPPLIER` vagy `BOTH`. Mentéskor a backend a partnernév szélső szóközeit eltávolítja. Az adószámot is megtisztítja a szélső szóközöktől; üres értéket nullként kezel. A vállalaton belül már használt, nem üres adószámot elutasítja.
+A partner kötelező neve legfeljebb 255 karakter, típusa kötelező enumérték. A típus értéke `CUSTOMER`, `SUPPLIER` vagy `BOTH`. Az adószám, közösségi adószám, cégjegyzékszám, bankszámlaszám és IBAN mezők a partner törzsadatának részei. `SUPPLIER` és `BOTH` típusnál az adószám, közösségi adószám, bankszámlaszám és IBAN kötelező; a cégjegyzékszám opcionális. Ügyfélnél mindegyik mező opcionális. A backend a belföldi adószám és közösségi adószám formátumát, az IBAN alakját és ellenőrzőösszegét validálja, a mezőhosszakat pedig korlátozza. Mentéskor a backend a név és az opcionális azonosítók szélső szóközeit eltávolítja, az üres opcionális értékeket nullként kezeli. A vállalaton belül már használt, nem üres belföldi adószámot elutasítja.
 
-A felületen a partnerlista név, típus, adószám, státusz és aktív kapcsolattartók száma szerint jelenít meg adatot. A szűrés név, típus és adószám részszövege alapján, valamint aktív/archivált állapot szerint, kliensoldalon történik. A partner lista lekérdezése mindkét állapotot kéri le, a táblázat a kapott sorokat rendezi és szűri.
+A felületen a partnerlista név, típus, adószám, státusz és aktív kapcsolattartók száma szerint jelenít meg adatot. A szerkesztőűrlap a partner típusától függően teszi kötelezővé a szállítói számlázási azonosítókat. A szűrés név, típus és adószám részszövege alapján, valamint aktív/archivált állapot szerint, kliensoldalon történik. A partner lista lekérdezése mindkét állapotot kéri le, a táblázat a kapott sorokat rendezi és szűri.
 
 ### Partner módosítása és archiválása
 
@@ -44,7 +44,7 @@ Az ismeretlen vagy más vállalathoz tartozó partner lekérése nem található
 
 ## Ellenőrzési bizonyíték és korlátok
 
-A frontend partnerképernyőjének, lekérdezéseinek, űrlapjainak, kapcsolattartó-kezelésének, továbbá a backend vezérlőjének, homlokzatának, szolgáltatásainak, adattípusainak és repository-interfészeinek statikus kódáttekintése történt meg. A partnerhez és kapcsolattartókhoz kapcsolódó kódútak futtatása, jogosultsági próba és adatbázis-integrációs ellenőrzés nem történt.
+A frontend partnerképernyőjének, lekérdezéseinek, űrlapjainak, kapcsolattartó-kezelésének, továbbá a backend vezérlőjének, homlokzatának, szolgáltatásainak, adattípusainak és repository-interfészeinek statikus kódáttekintése történt meg. A fejlesztési verzió a partner törzsét számlázási azonosítókkal bővítette. A partnerhez és kapcsolattartókhoz kapcsolódó kódútak futtatása, jogosultsági próba és adatbázis-integrációs ellenőrzés nem történt.
 
 A Jira `IM-51`–`IM-53` partnerfeladat-családja a lekérdezéskor `Testing` állapotú volt. Ez a projektfeladat állapotát mutatja, nem a tesztfuttatás eredményét.
 
@@ -57,4 +57,4 @@ A Jira `IM-51`–`IM-53` partnerfeladat-családja a lekérdezéskor `Testing` á
 | Frontend | `features/partners/screens/PartnersScreen`, `PartnerService`, `partnerQueries`, `PartnerFormDialog`, `PartnerContactsDialog`, `ContactFormDialog`, `partnerSchemas` |
 | Jira-terv | `IM-51`, `IM-52`, `IM-53` |
 
-**Vizsgált verzió:** backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`; frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0`. A backend munkafájában a lekérdezéskor csak dokumentumfolyamhoz kapcsolódó lokalizációs és tesztfájl-módosítások látszottak; partnerfájl-módosítást nem jelzett a státusz. A frontend státusza nem adott módosított fájllistát.
+**Vizsgált verzió:** frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`. A partner DTO, entitás, facade, frontend űrlap és `028-partner-billing-identifiers.xml` migráció alapján az új mezők a partner rekordban tárolódnak és API-válaszban visszajönnek. Futtatást nem végeztem.

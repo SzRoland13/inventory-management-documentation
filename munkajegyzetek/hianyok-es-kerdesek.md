@@ -1,92 +1,44 @@
 # Hiányok és kérdések
 
-## H-001 — Az emailkód-ellenőrzés nincs összekötve a jelszóbeállítással
+## H-004 — A rövid életű 2FA-token az ellenőrzés előtt újra felhasználható
 
-- Jelölés: `[ELLENŐRIZENDŐ: a jelszóbeállítás ténylegesen megköveteli-e a korábbi emailkód-ellenőrzést]`
-- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, első belépés és jelszóbeállítás.
-- Megfigyelés: a kódellenőrző végpont törli a kódot, de nem állít be ellenőrzött állapotot vagy rövid életű setup-jogosultságot. A jelszóbeállító végpont emailt és jelszómezőket kap, és csak a fiók jelenlegi mezőit ellenőrzi. A Spring Security útvonal-szabálya mindkét végpontot nyilvánosként engedi.
-- Feloldás feltétele: az [IM-39](https://szaboroland1213.atlassian.net/browse/IM-39) hibajegy megvalósítása, a sikeres és kihagyott kódellenőrzésre vonatkozó regressziós ellenőrzések, majd a javított kódverzió felülvizsgálata.
-- Dolgozati kezelés: a jelenlegi állapotot hibaként/kódeltérésként kell leírni; kijavított működésként csak az ellenőrzött javítás után szerepelhet.
+- Jelölés: `[ELLENŐRIZENDŐ: hibás vagy párhuzamos 2FA-próbák esetén is felhasználható-e ugyanaz a token a lejáratáig]`
+- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, kétfaktoros bejelentkezés.
+- Megfigyelés: a backend a belépés első lépése után Redisben tárol egy rövid életű tokent TTL-lel. A 2FA-végpont `GET` művelettel olvassa ki; hibás kód esetén a token törlése nem látható, sikeres hitelesítés után viszont törli. A vizsgált útvonalon próbálkozáskorlátozást sem találtam. A token az alkalmazás alapbeállítása szerint 8 percig él.
+- Jelentőség és korlát: az ismételt kódpróbálkozás lehetősége kockázatot jelenthet, különösen, ha a tokent illetéktelen megszerzi. Kódvizsgálat alapján nem állítom, hogy a kockázat futó rendszerben kihasználható; a hibás és párhuzamos próbákat nem futtattam.
+- Feloldás feltétele: csak akkor szükséges, ha a dolgozat értékeli a 2FA-védelem erejét. Ilyenkor a kísérleteket és a próbálkozáskorlátozás viselkedését elkülönített tesztkörnyezetben kell ellenőrizni.
 
-## H-002 — Ismeretlen emailcím kezelése eltér a Jira-tervtől
+## H-013 — TOTP-titok és hitelesítési kísérletek védelme
 
-- Jelölés: `[ELLENTMONDÁS: az IM-4 feladat az ismeretlen emailcímet is a jelszavas oldalra irányítaná, a jelenlegi backend viszont felhasználóhiányt jelez]`
-- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, bejelentkezés kezdete.
-- Feloldás feltétele: a kívánt viselkedés szerzői/döntési megerősítése és a választott implementáció kódellenőrzése. A jelenlegi hibaüzenet pontos kliensoldali megjelenése futtatással ellenőrizhető.
-- Dolgozati kezelés: a tervet és a tényleges viselkedést külön kell megnevezni; fiókfelderítési védelmet nem szabad állítani pusztán az eredeti Jira-szándék alapján.
+- Jelölés: `[ELLENŐRIZENDŐ: a TOTP-titok aktív telepítésben használt titkosítása és kulcskezelése; a vizsgált entitásban szöveges mező.]`
+- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, 2FA és adatok.
+- Megfigyelés: a titok mezője szöveges, az áttekintett tárolási útban alkalmazásszintű titkosítás nem látható. A login/2FA útvonal kódbeli próbálkozáskorlátozása és ennek aktív környezeti viselkedése nincs futtatással igazolva.
+- Feloldás feltétele: a titokkezelési konfiguráció és a teljes tárolási/kiolvasási kódút ellenőrzése; izolált tesztben a sikertelen és ismételt hitelesítési próbák megvizsgálása.
 
-## H-003 — Újraküldés külön folyamata
+## H-014 — Felhasználólista, avatar-módosítás és API-validáció
 
-- Jelölés: `[ELLENŐRIZENDŐ: a felhasználónak szánt külön emailkód-újraküldés része-e a tényleges funkciókörnek]`
-- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, első belépési emailkód.
-- Megfigyelés: az IM-9 külön újraküldést említ. A jelenlegi `AuthController` végpontjai között nincs külön újraküldési útvonal; az ismételt kérést a meglévő kód rekordjának frissítése kezeli. A frontend első belépési képernyőjén nem találtam külön újraküldési műveletet.
-- Feloldás feltétele: a kívánt felhasználói folyamat pontosítása vagy a kapcsolódó újabb Jira-/kódverzió megtalálása.
+- Jelölés: `[ELLENŐRIZENDŐ: a felhasználólista cég szerinti korlátozásának követelménye; az avatar-végpont célfiók- és médiaeszköz-tulajdonosi szabálya; a módosító kérés validációja.]`
+- Érintett rész: `features/felhasznalok-es-szerepkorok.md`, hozzáférés és adatmodell.
+- Megfigyelés: a `getAllUsers()` jelenleg `findAll()` hívást használ. Az avatar-végpont nem kapott `@AdminOnly` annotációt; a facade a kérésben megadott felhasználóazonosítót dolgozza fel. A `PUT /{id}` controller metóduson nincs `@Valid`.
+- Feloldás feltétele: a lista üzleti hatókörének és az avatar-jogosultság követelményének szerzői/meghatározó forrásból való tisztázása, a teljes médiahasználati kódút áttekintése, majd célzott hozzáférési és validációs ellenőrzés.
 
-## H-004 — Rövid életű token fogyasztása
+## H-015 — Készletmozgás dátuma és előrejelzési igény
 
-- Jelölés: `[ELLENŐRIZENDŐ: a kétfaktoros bejelentkezési token sikeres egyszeri felhasználása párhuzamos vagy hibás próbálkozásoknál]`
-- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, ideiglenes token.
-- Megfigyelés: a `consumeSessionToken` metódus Redis `get` műveletet végez; törlés csak a sikeres TOTP-folyamat végén történik. A sikertelen kódpróba utáni ismételt felhasználás és a párhuzamos kérések viselkedését nem futtattam.
-- Feloldás feltétele: célzott teszt vagy futtatási vizsgálat a token újrafelhasználására, valamint szükség esetén kódmódosítás és utóellenőrzés.
+- Jelölés: `[ELLENŐRIZENDŐ: a mozgástörténet dátumának üzleti jelentése, a mennyiségkerekítés elfogadott szabálya és az IM-57/IM-58 előrejelzési igény aktuális állapota.]`
+- Érintett rész: `features/keszletek-es-mozgastortenet.md`.
+- Megfigyelés: a lista `createdAt` alapján szűr és rendez, noha a rekord `effectiveAt` időt is tárol. A fő/másodlagos egység átszámítását a kód tartalmazza, de futtatási adatok nincsenek. Az előrejelzési jegyek utolsó ismert Jira-státusza 2026-11-07-én `To Do` volt.
+- Feloldás feltétele: a dátum és egységszabály követelményének szerzői vagy üzleti forrása, az aktuális Jira-állapot ellenőrzése, majd határértékes/dátumos futtatási esetek rögzítése.
 
-## H-005 — Lejárati és titokkezelési környezetértékek
+## H-016 — Raktárarchiválás és műveletek párhuzamossága
 
-- Jelölés: `[ELLENŐRIZENDŐ: aktív környezetben használt JWT-lejáratok és TOTP-titok tárolási védelme]`
-- Érintett rész: `features/fiokaktivalas-es-hitelesites.md`, JWT és TOTP.
-- Megfigyelés: a hozzáférési és frissítési JWT-k lejárata konfigurációból érkezik; a konkrét környezetértékeket nem olvastam ki. A TOTP-titok a vizsgált entitásban szöveges mezőként jelenik meg; az áttekintett kódrész nem mutat alkalmazásszintű titkosítást.
-- Feloldás feltétele: biztonságosan hozzáférhető, nem titkot felfedő konfigurációs dokumentáció vagy a titokkezelési megoldás kijelölt kódútjának vizsgálata.
+- Jelölés: `[ELLENŐRIZENDŐ: archivált raktár szerkeszthetőségének üzleti szabálya és a könyveléssel versengő archiválás működése.]`
+- Érintett rész: `features/raktarak-kezelese.md`.
+- Megfigyelés: az aktuális update kód nem zárja ki külön az archivált státuszt; archiválás és készletmódosítás zárolás melletti versenyét nem futtattam. A karanténraktár automatikus név-/kódütközési szabálya szintén üzleti döntés.
+- Feloldás feltétele: a szerkeszthetőségi és elnevezési követelmény tisztázása, majd tranzakciós versenyhelyzetek izolált adatbázis-teszttel történő ellenőrzése.
 
-## H-006 — PDF-renderelő futtatási és telepítési bizonyíték
+## H-017 — PDF és aszinkron integráció telepítési bizonyítéka
 
-- Jelölés: `[FUTTATÁS SZÜKSÉGES: renderer- és integrációs tesztek eredménye, valamint a telepített erőforráskorlátok]`
-- Érintett rész: `features/pdf-renderelo-szolgaltatas.md`, renderelés, hibakezelés és telepítés.
-- Megfigyelés: a repository-ban egység- és integrációs tesztek vannak, de ebben a dokumentációs munkában nem futtattam őket. A kód a PDF méretét csak a generálás után vizsgálja, a Dockerfile pedig nem szabályoz CPU- vagy memóriakorlátot.
-- Feloldás feltétele: tesztek futtatása rögzített commiton, továbbá a céltelepítés konfigurációjának áttekintése.
-- Dolgozati kezelés: csak ténylegesen futtatott esetek kerülhetnek eredményként a dolgozatba; a konfiguráció szerinti korlátokat és hiányokat külön kell leírni.
-
-## H-007 — Készletmozgás dátumának jelentése
-
-- Jelölés: `[ELLENŐRIZENDŐ: a készletmozgás dátum szerinti szűrése rögzítési idő (`createdAt`) vagy hatályos idő (`effectiveAt`) szerint működjön-e]`
-- Érintett rész: `features/keszletek-es-mozgastortenet.md`, mozgástörténet.
-- Megfigyelés: a mozgás entitás mindkét időt tárolja; a jelenlegi lista a `createdAt` értékét szűri, rendezi és `date` mezőként adja vissza.
-- Feloldás feltétele: a mozgástörténeti dátum üzleti jelentésének tisztázása, majd a lekérdezés, API-név és felületi címke összevetése a döntéssel.
-- Dolgozati kezelés: a jelenlegi kód `createdAt`-viselkedését kell közölni; `effectiveAt`-alapú működésként csak javítás és ellenőrzés után szerepelhet.
-
-## H-008 — Bizonylatelőtag-végpont szerepkör-szabálya
-
-- Jelölés: `[ELLENŐRIZENDŐ: a bizonylatelőtagok mentését mely szerepkör módosíthatja]`
-- Érintett rész: `features/cegbeallitasok-es-penznemek.md`, bizonylatelőtagok.
-- Megfigyelés: a `DocumentPrefixController` GET/POST metódusain nem látható `@AdminOnly`; a globális Spring Security szabály aktív felhasználót követel meg, de szerepkör-korlátozást önmagában nem igazol.
-- Feloldás feltétele: a tervezett hozzáférési szabály szerzői vagy követelményforrásból való tisztázása, majd az annotációk és futó jogosultsági tesztek összevetése.
-- Dolgozati kezelés: a jelenlegi kódot és a kívánt szabályt külön kell megadni; nem állítható, hogy csak Admin módosíthatja.
-
-## H-009 — Médiaeszköz tulajdonosi ellenőrzése és törlése
-
-- Jelölés: `[ELLENŐRIZENDŐ: a média előnézete és törlése vállalati/felhasználói tulajdonhoz kötött-e, és védi-e a még használt eszközt]`
-- Érintett rész: `features/mediafeltoltes-elonezet-es-belyegkepek.md`, feltöltés, jogosultság és törlés.
-- Megfigyelés: a média controller műveletein nem látható szerepkör-annotáció; a vizsgált törlési facade nem ellenőrzi a használatok számát, míg a céglogó cseréje ezt külön megteszi. A controller/facade út nem igazolt minden művelethez tulajdonosi ellenőrzést.
-- Feloldás feltétele: a teljes médiahozzáférési út (azonosító-hozzárendelés, tulajdonosi és használati szabály, objektumtár-URL) célzott kódellenőrzése, majd külön teszt két vállalat/felhasználó és több használat esetére.
-- Dolgozati kezelés: kódmegfigyelésként, korlátozottan közölhető; kihasználhatóság vagy biztonsági hatás csak teljes vizsgálat alapján állítható.
-
-## H-010 — Árva bélyegképek takarítása
-
-- Jelölés: `[ELLENŐRIZENDŐ: a napi média-takarítás törli-e a bélyegkép-objektumot is]`
-- Érintett rész: `features/mediafeltoltes-elonezet-es-belyegkepek.md`, törlés és takarítás.
-- Megfigyelés: a takarító kód az eredeti objektumútvonal törlését mutatja; a bélyegkép-útvonal törlése nem látható ebben a kódban.
-- Feloldás feltétele: a teljes objektumtár-törlési segédkód és ütemezett feladat útvonalának ellenőrzése, illetve teszt vagy izolált futtatási eredmény beszerzése.
-- Dolgozati kezelés: a jelenlegi leírás csak az áttekintett kódútra vonatkozik; árva objektum fennállását tényként ne állítsd futtatási vagy tárolóvizsgálat nélkül.
-
-## H-011 — Logó törlése és eszközkapcsolat
-
-- Jelölés: `[ELLENŐRIZENDŐ: a vállalati logó törlése, cseréje és új médiaeszközhöz rendelése ellenőrzi-e a vállalati tulajdont]`
-- Érintett rész: `features/cegbeallitasok-es-penznemek.md`, logókezelés.
-- Feloldás feltétele: a kívánt logóürítési folyamat tisztázása, a media usage létrehozási/mozgatási kód teljes nyomon követése és két vállalat adataival végzett izolált ellenőrzés.
-- Dolgozati kezelés: csak a jelenlegi kódút állítható; az API hiányzó logóürítési művelete nem feltétlenül jelenti azt, hogy a felületen sehol nincs ilyen lehetőség.
-
-## H-012 — Irányítópult, jelentések és értékesítés követelményei
-
-- Jelölés: `[SZERZŐI PONTOSÍTÁS: az irányítópult, a jelentések és az értékesítés tervezett funkciói és hatóköre]`
-- Érintett rész: `features/iranyitopult-jelentesek-es-ertekesites.md`.
-- Megfigyelés: a vizsgált képernyők csak fejlécet renderelnek; az IM-19–IM-21 a lekérdezéskor `To Do`, az IM-22 `Testing` állapotú volt.
-- Feloldás feltétele: részletes termékkövetelmény vagy Jira-leírás és a hozzá tartozó implementációs repository/commit azonosítása. A Jira-státusz önmagában nem igazolja a megvalósítást.
-- Dolgozati kezelés: jelenleg képernyővázként dokumentálandó; üzleti képességként nem mutatható be.
+- Jelölés: `[FUTTATÁS SZÜKSÉGES: renderer-, backend-, RabbitMQ- és email-hibautak eredménye.]` `[ELLENŐRIZENDŐ: telepített token-egyezés és erőforráskorlátok.]`
+- Érintett rész: `features/pdf-renderelo-szolgaltatas.md`, `features/dokumentumok/fajlok-pdf-es-esemenytortenet.md`, `features/levelezes-es-aszinkron-feldolgozas.md`.
+- Megfigyelés: a backend és renderer kódja integrációs útvonalat tartalmaz, de futtatás nem történt. A backend renderer-token konfigurációja lehet üres, és a Dockerfile önmagában nem állít CPU-/memóriakorlátot.
+- Feloldás feltétele: a célkonfigurációból titokértékek felfedése nélkül igazolni kell a token beállítását/egyezését és a konténer erőforráskorlátait; elkülönített környezetben rögzíteni kell a renderelés, broker-kiesés, SMTP-hiba, újrapróbálás és végleges hiba teszteredményét.

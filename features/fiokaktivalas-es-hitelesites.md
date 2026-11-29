@@ -2,21 +2,20 @@
 
 ## Rövid leírás
 
-A hitelesítési folyamat a már létrehozott felhasználói fiók első belépését, jelszóbeállítását, kétfaktoros hitelesítését (2FA), későbbi bejelentkezését és a tokenes munkamenet fenntartását kezeli. A backend Spring Security-vel ellenőrzi a hitelesítést; a böngésző a hozzáférési és frissítési JSON Web Tokeneket (JWT) HTTP-only sütikben kapja meg. A fiók létrehozását és a felhasználói szerepkörök adminisztrációját külön funkcióleírás tárgyalja majd.
+A hitelesítési folyamat a meghívott felhasználói fiók jelszóbeállítását, kétfaktoros hitelesítését (2FA), későbbi bejelentkezését és a tokenes munkamenet fenntartását kezeli. A backend Spring Security-vel ellenőrzi a hitelesítést; a böngésző a hozzáférési és frissítési JSON Web Tokeneket (JWT) HTTP-only sütikben kapja meg. A fiók létrehozását és a meghívók adminisztrációját a [felhasználó-adminisztrációs leírás](felhasznalok-es-szerepkorok.md) tárgyalja.
 
 ## Felhasználói folyamat
 
-### Első belépés és emailkód
+### Meghívólink és jelszóbeállítás
 
-1. A felhasználó megadja az emailcímét a bejelentkezés kezdőoldalán. A frontend email-formátumot ellenőriz, majd eltárolja az emailcímet a böngésző `auth-storage` nevű, tartósított Zustand-állapotában, és meghívja a `POST /api/v1/auth/check-first-login` végpontot.
-2. Ha a címhez tartozó fiókban még nincs jelszó, a frontend az első belépési oldalra navigál. A felhasználó itt emailkódot kérhet, majd megadhatja a kapott kódot.
-3. A backend az emailcímhez tartozó, jelszó nélküli fiókhoz UUID-ből képzett, 32 hexadecimális karakterből álló kódot rendel. A kód lejárati ideje a létrehozástól számított 30 perc. A kódot emailküldésre továbbítja.
-4. A kód ellenőrzésekor a backend egyező kódot keres, összeveti a hozzá tartozó emailcímmel és ellenőrzi a lejárati időt. Sikeres egyezés után törli a kód rekordját.
-5. Az első belépési felület sikeres kódellenőrzés után a jelszóbeállító oldalra navigál. A frontend és a backend is ellenőrzi a jelszó követelményeit és a két mező egyezését. A backend BCrypt kódolással menti a jelszót, majd `otcSetupComplete` értékét igazra állítja. A backend nem kér a korábbi kódellenőrzésből származó bizonyítékot; ezt a sorrendet jelenleg csak a felület követi (lásd IM-39).
+1. Az adminisztrátor új felhasználót hoz létre, vagy jelszó-visszaállítást/aktiválást kezdeményez. A backend 32 hexadecimális karakteres, véletlen meghívó tokent készít, a SHA-256 lenyomatát tárolja, a nyers tokent pedig a felhasználó nyelvi környezetében összeállított emailben küldi ki.
+2. A meghívó a `/setup-password?setupToken=…` útvonalra mutat. A token 30 percig érvényes. A frontend beolvassa, majd eltávolítja az URL-ből, mielőtt a felhasználó megadja és megerősíti a jelszót.
+3. A `POST /api/v1/auth/setup-password` kérés a tokent és a két jelszómezőt küldi. A backend SHA-256 lenyomat alapján zárolt rekordot keres, ellenőrzi a lejáratot, hogy a jelszó még nincs beállítva, és hogy a korábbi setupállapot nem teljesült. Ezután BCrypttel kódolja a jelszót, beállítja az `otcSetupComplete` mezőt, majd törli az egyszer használatos rekordot.
+4. A vizsgált `PasswordSetupRequest` backend-validációja és a `PasswordValidator` szabályai irányadók; a részletes jelszószabályokat az „Adatok és invariánsok” rész rögzíti. A beállítás után a felhasználó a bejelentkezési oldalra kerül.
 
 ### Jelszavas bejelentkezés és 2FA
 
-1. A felhasználó emailcímmel és jelszóval hívja a `POST /api/v1/auth/login` végpontot. A backend a felhasználónevet a megadott emailcímhez tartozó felhasználóból veszi, majd a Spring Security `AuthenticationManager` segítségével ellenőrzi a jelszót.
+1. A felhasználó emailcímmel és jelszóval hívja a `POST /api/v1/auth/login` végpontot. A backend a felhasználónevet a megadott emailcímhez tartozó felhasználóból veszi, majd a Spring Security `AuthenticationManager` segítségével ellenőrzi a jelszót. A nem létező emailcím és a hibás jelszó a vizsgált facade-ban azonos `INVALID_CREDENTIALS` alkalmazáshibára fut.
 2. Sikeres jelszóellenőrzés után a backend ideiglenes bejelentkezési tokent hoz létre Redisben, és visszaadja a tokent, annak lejárati időpontját, valamint a fiók 2FA-állapotát. A Redis TTL alapértelmezése 8 perc; a `REDIS_SESSION_TTL_MINUTES` környezeti változó felülírhatja.
 3. A frontend az állapotot a böngésző tartósított `auth-storage` tárolójában őrzi. Beállított 2FA esetén a felhasználó a kódbeviteli oldalra jut; enélkül a beállító oldalra. A két oldal a lejárati visszaszámlálót is megjeleníti.
 4. A beállító végpont az emailcím alapján titkot állít elő és ment a felhasználóhoz, majd QR-kód adat URI-t ad vissza. A QR-kód TOTP-kompatibilis hitelesítő alkalmazásba olvasható be.
@@ -31,9 +30,9 @@ A backend a frissítési token rekordját adatbázisban keresi meg. Lejárt toke
 
 ## Bemenetek és kimenetek
 
-- Bemenetek: emailcím; első belépéskor emailkód; jelszó és annak megerősítése; bejelentkezéskor jelszó; 2FA esetén emailcím, ideiglenes Redis-token és hatjegyű TOTP-kód; munkamenetfrissítéskor frissítési süti.
-- Sikeres kimenet: első belépési emailkód-ellenőrzés; beállított jelszó; ideiglenes bejelentkezési token; 2FA-beállításhoz QR-kód; végleges bejelentkezéskor HTTP-only hozzáférési és frissítési sütik, valamint felhasználói adatok.
-- Hibák és elutasítások: ismeretlen emailcím, hibás vagy lejárt kód, már aktivált fiók, hibás jelszó, hiányzó/lejárt ideiglenes token, hibás TOTP-kód, lejárt vagy ismeretlen frissítési token, felfüggesztett fiók.
+- Bemenetek: meghívó token, jelszó és megerősítése; bejelentkezéskor emailcím és jelszó; 2FA esetén emailcím, ideiglenes Redis-token és hatjegyű TOTP-kód; munkamenetfrissítéskor frissítési süti.
+- Sikeres kimenet: beállított jelszó; ideiglenes bejelentkezési token; 2FA-beállításhoz QR-kód; végleges bejelentkezéskor HTTP-only hozzáférési és frissítési sütik, valamint felhasználói adatok.
+- Hibák és elutasítások: hiányzó, hibás vagy lejárt meghívó token, már beállított fiók, hibás jelszó, hiányzó/lejárt ideiglenes token, hibás TOTP-kód, lejárt vagy ismeretlen frissítési token, felfüggesztett fiók.
 
 ## Jogosultság és hitelesítés
 
@@ -43,49 +42,46 @@ Az access és refresh sütik `HttpOnly` és `Path=/` attribútumot kapnak; a `Se
 
 ## Adatok és invariánsok
 
-- A `users` rekord emailcímet, jelszóhash-t, szerepkört, státuszt, 2FA-titkot és két aktivációs állapotjelzőt tárol. A felhasználói entitás a TOTP-titkot `String` mezőként modellezi; az áttekintett bejelentkezési útvonalon nem találtam alkalmazásszintű titkosítást ehhez a mezőhöz.
-- Az emailkódot az adatbázis `one_time_codes` rekordja tárolja a felhasználóhoz és lejárati időhöz kötve. Új kód kérése meglévő rekord esetén annak kódját és lejáratát írja felül.
+- A `users` rekord emailcímet, jelszóhash-t, szerepkört, státuszt, 2FA-titkot és setupállapotot tárol. A felhasználói entitás a TOTP-titkot `String` mezőként modellezi; az áttekintett bejelentkezési útvonalon nem találtam alkalmazásszintű titkosítást ehhez a mezőhöz.
+- A meghívó nyers tokenje nem kerül adatbázisba: a `one_time_codes` rekord a SHA-256 hexadecimális lenyomatát, felhasználót és lejárati időt tárol. A sikeres jelszóbeállítás a rekordot törli; új meghívó küldésekor a korábbi felhasználói kódrekordot törlik és új tokent hoznak létre.
 - A jelszavak legalább 8 karakteresek; kis- és nagybetűt, számot és speciális karaktert tartalmaznak; három egymást követő azonos karaktert és négy karakter hosszú növekvő vagy csökkenő ASCII betű-/számsorozatot nem tartalmazhatnak. Ezeket a backend `PasswordValidator` is ellenőrzi, nem kizárólag a frontend.
 - A TOTP-kód hatjegyű, SHA-1 alapú, 30 másodperces periódusú, és az ellenőrző egy időlépés eltérést engedélyez.
 - Az access és refresh JWT-titok, lejárat és sütibeállítás konfigurációból érkezik. A frissítési token adatbázisban tárolt rekorddal és lejárati dátummal rendelkezik.
 
 ## Kapcsolódó funkciók
 
-- Felhasználó-adminisztráció — a fiókok létrehozása, szerepkörbeállítása, felfüggesztése és 2FA-visszaállítása külön kódút; dokumentálása későbbi lépés.
-- Levelezés és aszinkron feldolgozás — az első belépési kód emailjének összeállítása és kézbesítése; dokumentálása későbbi lépés.
+- [Felhasználó-adminisztráció](felhasznalok-es-szerepkorok.md) — fiókok létrehozása, meghívó újraküldése, felfüggesztése és jelszó-/2FA-visszaállítása.
+- [Levelezés és aszinkron feldolgozás](levelezes-es-aszinkron-feldolgozas.md) — a meghívó email összeállítása és sorba állítása.
 
 ## Kódhelyek
 
 | Réteg | Fájl és szimbólum | Szerep |
 |---|---|---|
 | Frontend oldalak | `frontend/src/app/[locale]/(auth)/*/page.tsx` | Bejelentkezési és aktivációs oldalak belépési pontjai. |
-| Frontend folyamat | `frontend/src/features/auth/screens/LoginStartScreen.tsx`, `FirstLoginScreen.tsx`, `SetupPasswordScreen.tsx`, `LoginScreen.tsx`, `TwoFaSetupScreen.tsx`, `TwoFaLoginScreen.tsx` | Űrlapok, lépések, navigáció és felhasználói visszajelzés. |
+| Frontend folyamat | `frontend/src/features/auth/screens/SetupPasswordScreen.tsx`, `LoginScreen.tsx`, `TwoFaSetupScreen.tsx`, `TwoFaLoginScreen.tsx` | Meghívó tokenes jelszóbeállítás, bejelentkezés és kétfaktoros lépések. |
 | Frontend API és validáció | `frontend/src/features/auth/services/AuthService.ts`, `queries/authQueries.ts`, `schemas/authSchemas.ts` | Backend-hívások, React Query műveletek, kliensoldali validáció. |
 | Frontend session | `frontend/src/proxy.ts`, `features/auth/session/resolveSession.ts`, `routeGroups.ts`, `authStore.ts` | Útvonalcsoportok és proxy-alapú munkamenet-ellenőrzés; a rövid életű token tárolása. |
 | Backend HTTP | `backend/.../features/auth/AuthController.java` | Végpontok és cookie-válaszok. |
-| Backend folyamat | `backend/.../features/auth/facade/impl/AuthFacadeImpl.java`, `service/impl/AuthServiceImpl.java` | Aktivációs, jelszó-, 2FA-, token- és kijelentkezési folyamatok. |
+| Backend folyamat | `backend/.../features/auth/facade/impl/AuthFacadeImpl.java`, `service/impl/AuthServiceImpl.java` | Jelszóbeállítás, bejelentkezés, 2FA, token- és kijelentkezési folyamatok. |
 | Backend biztonság | `backend/.../security/SecurityConfiguration.java`, `AuthenticationFilter.java`, `common/service/CustomUserDetailsService.java` | Útvonal-hozzáférés, JWT-ellenőrzés és fiókstátusz. |
 | Tokenek és 2FA | `backend/.../common/service/LoginSessionService.java`, `JwtService.java`, `HttpOnlyCookieService.java`, `TwoFactorAuthService.java` | Redis-ideiglenes token, JWT-k, sütik és TOTP. |
-| Adatok | `backend/.../features/user/User.java`, `features/one_time_code/OneTimeCode.java`, `features/refresh_token/RefreshToken.java` | Fiók, emailkód és refresh-token adatszerkezete. |
+| Adatok és tokenek | `backend/.../features/user/User.java`, `features/one_time_code/OneTimeCode.java`, `OneTimeCodeTokens.java`, `features/refresh_token/RefreshToken.java` | Fiók, hash-elt setup-token és refresh-token adatszerkezete. |
 | Jelszóvalidáció | `backend/.../common/annotation/validator/PasswordValidator.java`, `PasswordsMatchValidator.java` | Backend-oldali szabályok és mezőegyezés. |
 
 ## Ellenőrzési bizonyíték
 
-- Repository / ág / commit: frontend `feature/IM-63` @ `07d40bf90140d88df760369994a331bc70893f34`; backend `feature/IM-63` @ `81c7b98f2bbde0093eaf62ba1b52f18724b88f44`; dokumentáció `feature/structure` @ `92f3d1393c3e4127a88edf4e2a98a01363d263f8`.
-- Munkafa: a frontendben dokumentumkezelési módosítások vannak; az auth-útvonalak és -modulok nem módosultak. A backendben dokumentumkezelési módosítások, valamint a felhasználók cég szerinti listázásához tartozó, ettől elkülönített módosítások vannak. A PDF-renderer munkafája módosított README-t tartalmaz.
-- Futtatás: nem történt. Az authhoz tartozó tesztfájlok jelen vannak, például `AuthControllerTest`, `AuthFacadeImplTest`, `AuthServiceImplTest`, `PasswordValidatorTest`, `LoginSessionServiceTest`, `TwoFactorAuthServiceTest` és `AuthenticationFilterTest`; a sikeres futásuk nincs igazolva.
-- Jira: a tervezett képernyő-/API-folyamatokat az [IM-4](https://szaboroland1213.atlassian.net/browse/IM-4)–[IM-18](https://szaboroland1213.atlassian.net/browse/IM-18) jegyekben ellenőriztem. Az aktivációs ellenőrzés hiányára vonatkozó, pontosan egyező [IM-39 hibajegy](https://szaboroland1213.atlassian.net/browse/IM-39) jelenleg `To Do` állapotú; új duplikátum nem készült.
-- Korlátok: a leírás statikus kódáttekintésen alapul. A viselkedést nem futtattam, a tesztek eredményéről és a tényleges levelező-/Redis-/adatbázis-környezet állapotáról nincs futtatási bizonyíték.
+- Repository / ág / commit: frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`.
+- Statikus kódút: frontend `LoginScreen`, `SetupPasswordScreen`, `AuthService`; backend `AuthController`, `AuthFacadeImpl`, `AuthServiceImpl`, `OneTimeCodeTokens`, `UserFacadeImpl` és a beállítási/token rekordok. A vizsgálat a régi emailkód-ellenőrző képernyőket és endpointokat eltávolító fejlesztést is figyelembe vette.
+- Futtatás: nem történt. Az authhoz tartozó backend tesztfájlok jelen vannak, de sikeres futásuk nincs igazolva.
+- Korlát: a tokenek kiküldését, lejáratát és fogyasztását, a bejelentkezési hibaválaszokat, valamint a Redis-, email- és adatbázis-integrációt nem ellenőriztem futó környezetben.
 
 ## Nyitott kérdések és hiányok
 
-- [ELLENŐRIZENDŐ: a jelszóbeállítás ténylegesen megköveteli-e a korábbi emailkód-ellenőrzést — a kódban jelenleg nem látszik a két lépés szerveroldali összekötése; lásd IM-39.]
-- [ELLENŐRIZENDŐ: az ismeretlen emailcím bejelentkezési kezdőoldalról eltérő választ kap-e; a Jira ezt az emailcím-felderítés elkerülésével indokolta, a backend jelenleg `findUserByEmailOrThrow` útvonalon hibára fut.]
-- [ELLENŐRIZENDŐ: szükséges-e külön kód-újraküldési végpont és felületi művelet; a Jira IM-9 külön újraküldést említ, a jelenlegi végpontlista csak új kód kérését tartalmazza.]
-- [ELLENŐRIZENDŐ: a rövid életű Redis-token újrafelhasználhatósága és párhuzamos 2FA-kérések viselkedése; a `consumeSessionToken` jelenleg lekérdez, a törlés a sikeres 2FA-folyamat végén történik.]
-- [ELLENŐRIZENDŐ: a TOTP-titok titkosítása tároláskor, a tokenek pontos lejárati értékei és a hitelesítési próbálkozások korlátozása az aktív környezetben.]
-- [FUTTATÁS SZÜKSÉGES: az authhoz tartozó automatizált tesztek futási eredménye és a releváns hibautak integrációs ellenőrzése.]
+- [ELLENŐRIZENDŐ: a TOTP-titok aktív telepítésben használt titkosítása és kulcskezelése; a vizsgált entitás szöveges mezőként tárolja, alkalmazásszintű titkosítás nem látható az áttekintett úton.]
+- [ELLENŐRIZENDŐ: a 2FA ideiglenes Redis-token hibás kód vagy párhuzamos kérés után történő újrafelhasználása; a kód lekérdezi, majd csak sikeres befejezéskor törli.]
+- [ELLENŐRIZENDŐ: a bejelentkezési és 2FA-próbálkozások backendoldali korlátozása, valamint a futó környezetben érvényesülő hibaválasz-egyezés.]
+- [FUTTATÁS SZÜKSÉGES: a jelszóbeállítás, lejárt/ismételt token, hibás TOTP, felfüggesztett fiók és munkamenetfrissítés teszteredménye rögzített commiton.]
 
 ## Dolgozati felhasználás
 
-Az első belépési és hitelesítési folyamat kódbeli felépítése az eszközök és módszerek fejezetében, a jelenlegi végpontok, állapotok és tokenkezelés az eredmények fejezetében mutatható be. A tényleges tesztfuttatások eredményeit külön eredményrészben kell közölni. A Jira-tervtől eltérő működést, a nyitott IM-39 hibát és a statikus áttekintés korlátait a megvitatásban kell értékelni.
+Az adminisztrátori meghívólink és a hitelesítési folyamat kódbeli felépítése az eszközök és módszerek fejezetében, a jelenlegi végpontok, állapotok és tokenkezelés az eredmények fejezetében mutatható be. A korábbi Jira-feladatok emailkódos elsőbelépési terve a vizsgált `develop` képernyő- és API-útvonallal már nem egyezik; a korábbi IM-39 állapot ezért nem bizonyíték a mostani meghívófolyamat hibájára. A tényleges tesztfuttatások eredményeit külön eredményrészben kell közölni.

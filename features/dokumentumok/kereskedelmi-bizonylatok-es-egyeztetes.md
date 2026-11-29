@@ -10,6 +10,8 @@ A `POST /api/v1/documents/commercial/drafts` végpont `SUPPLIER_BILL` vagy `CUST
 
 A számla sorai az eredeti teljesítési sorokra hivatkoznak, termék- és egységpillanatképet, forrásárfolyamot, nettó egységárat és áfakulcsot örökölnek. Az ár és az áfa módosítható. A backend vállalaton belül összegzi az adott forrássorhoz tartozó már számlázott mennyiségeket, és elutasítja, ha az új számlasorral együtt ezek meghaladnák a forrás teljes mennyiségét.
 
+A `POST /api/v1/documents/commercial/preview` végpont a beküldött piszkozat létrehozása előtt visszaadja a számlázási források elérhető mennyiségi egyenlegeit és a számított összegeket. A preview nem ment dokumentumot. A frontend kereskedelmi szerkesztője ezt használja a sor- és összegellenőrzéshez; a tartós piszkozat létrehozása külön kérés.
+
 Ha a számlasor ára vagy áfakulcsa eltér a forrássorétól, a bizonylat `approvalRequired` értéke igaz, állapota pedig `PENDING`. Eltérés nélkül `NOT_REQUIRED` jelölést kap. A piszkozat módosítása újraszámolja az eltérést, és minden korábbi jóváhagyási adatot töröl. A jóváhagyás vagy elutasítás a dokumentum aktuális verzióját ellenőrzi, `ADMIN` vagy `MANAGER` szerepkört kíván, és kommentet, döntéshozót, valamint időpontot rögzít.
 
 A `POST /api/v1/documents/{id}/commercial/finalize` számlát csak `DRAFT` állapotból véglegesít, elvárt verziót kér, és eltérés esetén jóváhagyást követel. A véglegesítés vállalati dokumentumszámot oszt ki. A szállítói számla `RECEIVED`, a vevői számla `ISSUED` státuszba kerül, és `FINALIZED` eseményt kap. A számlázás nem könyvel újabb készletmozgást.
@@ -53,4 +55,4 @@ Az `IM-63` leírása szerint külső számlázórendszer-integráció és joghat
 | Frontend | `features/documents/components/CommercialDocumentDialog`, `DocumentDetailsDialog`, `services/DocumentService`, `queries/documentQueries`, `types/documents` |
 | Jira-terv | `IM-63`, `IM-66`–`IM-67`, `IM-76`–`IM-79` |
 
-**Vizsgált verzió:** backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`; frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0`. A backend munkafája dokumentumüzenet- és tesztfájlokat módosított; a kereskedelmi munkafolyamat kódhelyei a rögzített commitból származnak. A frontend státuszkimenet nem jelzett módosított fájlokat.
+**Vizsgált verzió:** backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`; frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`. A kereskedelmi preview DTO-t, controller/facade útvonalat, frontend API-hívást, valamint a kereskedelmi munkafolyamatot statikusan áttekintettem. Futtatást nem végeztem.

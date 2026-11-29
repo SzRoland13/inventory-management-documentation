@@ -26,6 +26,8 @@ A `POST /returns/replacement-deliveries` a visszáruhoz és az eredeti kiszáll�
 
 ## Készletleltár és egyeztetés
 
+A `STOCK_COUNT` piszkozat raktárhoz és `countedAt` időponthoz kapcsolódik. A leltárba termékek külön kérésben vehetők fel; a backend a megadott időpontig hatályos készletmozgások alapján rögzíti az elvárt mennyiséget, a felvett sorok számlált mennyisége kezdetben nulla. A termékazonosító nem ismétlődhet, a terméknek aktívnak és az aktuális vállalathoz tartozónak kell lennie. Az egyeztetés a sorok számlált értékéből korrekciós mozgást képez; a könyvelés előtt a dokumentum verzióját is ellenőrzi.
+
 A `POST /api/v1/documents/stock-counts` leltárbizonylatot hoz létre, amelyhez rögzíti a fizikai számlálás időpontját, raktárát, termékeit és megszámolt mennyiségét. A leltár aktív, nem tranzit és nem karantén raktárhoz kötött, és `ADMIN` vagy `MANAGER` szerepkör szükséges.
 
 A `/stock-counts/{id}/reconciliation-preview` újraszámolja a leltár időpontjáig hatályos készletmozgásokat, és külön figyelembe veszi az azután hatályossá vált mozgásokat is. Ezeket a leltárkori mennyiséghez adva állítja elő az aktuális készlethez viszonyított korrekciót. A preview számítási verziót ad vissza; a könyvelésnél (`/stock-counts/{id}/post`) a backend újraszámolja az előnézetet, összeveti a verziót, ellenőrzi a felhasználói jóváhagyást (`confirmed`), a dokumentumverziót és az idempotenciakulcsot. A különbséghez leltári indok adható, a nem nulla eltérésekből `STOCK_ADJUSTMENT` bizonylat és növelő vagy csökkentő készletmozgás keletkezik.
@@ -62,4 +64,4 @@ Jira `IM-62` és az `IM-64`–`IM-65`, `IM-72`–`IM-75`, `IM-80`–`IM-81` alfe
 | Adatkapcsolatok | `Document`, `DocumentLine`, `DocumentRelation`, `DocumentLineAllocation`, `WarehouseOperationRequest` |
 | Jira-terv | `IM-62`, `IM-64`, `IM-65`, `IM-72`–`IM-75`, `IM-80`, `IM-81` |
 
-**Vizsgált verzió:** backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`; frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0`. A backend munkafában a dokumentumüzenetek és kapcsolódó tesztek módosítottak; a fő munkafolyamat-osztályok a rögzített commitból származnak.
+**Vizsgált verzió:** backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`; frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`. A leltársorok felvételekor használt `findEffectiveStockThrough` kódutat, `StockCountItemsRequest` validációját és a frontend leltáregyeztető felületet ellenőriztem. Statikus kódáttekintés történt, futtatás nélkül.

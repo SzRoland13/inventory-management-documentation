@@ -46,8 +46,8 @@ A Chromium-környezet nem futtatja a HTML JavaScript-kódját, és a hálózati 
 
 ## Kapcsolódó funkciók
 
-- Bizonylat-PDF létrehozása — a backendnek kell a bizonylatadatból HTML-t összeállítania, a szolgáltatást hívnia és a PDF-et eltárolnia; a backend munkafája jelenleg nem commitolt dokumentumváltozásokat tartalmaz, ezért az integráció külön verziórögzítést igényel.
-- Levelezés és aszinkron feldolgozás — a Jira [IM-82](https://szaboroland1213.atlassian.net/browse/IM-82) közös RabbitMQ/outbox infrastruktúrát tervez a PDF-munkákhoz is. Ez a kapcsolat tervforrás, nem bizonyítja az integráció jelenlegi működését.
+- [Dokumentum-PDF-előállítás](dokumentumok/fajlok-pdf-es-esemenytortenet.md) — a backend HTML-pillanatképet készít, a rendererhez renderelési kérést küld, majd a kész PDF-et objektumtárba menti. A feldolgozás RabbitMQ/outbox-feladatként fut.
+- [Levelezés és aszinkron feldolgozás](levelezes-es-aszinkron-feldolgozas.md) — a közös feladatsor és újrapróbálási állapotok külön dokumentuma.
 
 ## Kódhelyek
 
@@ -64,8 +64,8 @@ A Chromium-környezet nem futtatja a HTML JavaScript-kódját, és a hálózati 
 
 ## Ellenőrzési bizonyíték
 
-- Repository / ág / commit: `pdf-renderer`, `develop` @ `082606d06e205ea86b9475cafe3dafdb7c1ad7ed`.
-- Munkafa: a `README.md` módosított, nem commitolt formázási/szövegközi változtatásokat tartalmaz; nem írtam át. A működés leírását a forráskóddal vetettem össze.
+- Repository / ág / commit: `pdf-renderer`, `develop` @ `082606d06e205ea86b9475cafe3dafdb7c1ad7ed`; integráló backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`.
+- Munkafa: a renderer `README.md` módosított, nem commitolt formázási/szövegközi változtatásokat tartalmazott; nem írtam át. A renderer működését a rögzített commiton, az integrációs hívást pedig a backend rögzített commitján vetettem össze.
 - Jira: az [IM-83](https://szaboroland1213.atlassian.net/browse/IM-83) külön repository-ban futó, hitelesített PDF-renderert és az integrációhoz használható API-szerződést írja le. A jegy `Testing` állapota nem tekinthető a kód vagy a tesztek futási bizonyítékának.
 - Futtatás: nem történt. A projektben `test/app.test.ts`, `test/renderer.test.ts` és `test/integration.test.ts` fájlok vannak; sikeres tesztfutásról nincs adat.
 - Korlát: statikus kódáttekintés; nem indítottam Chromiumot, nem küldtem renderelési kérést, és nem ellenőriztem a konténer tényleges futását vagy erőforráskorlátait.
@@ -74,8 +74,8 @@ A Chromium-környezet nem futtatja a HTML JavaScript-kódját, és a hálózati 
 
 - [FUTTATÁS SZÜKSÉGES: a renderer- és alkalmazástesztek futási eredménye, különösen a korlátok, időtúllépés, hibás kérés és Chromium-helyreállítás eseteire.]
 - [ELLENŐRIZENDŐ: a telepítési platformon alkalmazott CPU-, memória- és folyamatkorlátok; a Dockerfile önmagában nem állít be ilyen korlátokat.]
-- [ELLENŐRIZENDŐ: a backend tényleges integrációja, hitelesítési tokenbeállítása és aszinkron PDF-folyamata; a kapcsolódó backend fájlok jelenleg nem commitolt módosításokat tartalmaznak.]
+- [ELLENŐRIZENDŐ: a telepítési konfigurációban `DOCUMENT_PDF_RENDERER_TOKEN` ténylegesen egyezik-e a renderer `RENDERER_API_TOKEN` értékével; ha a backend token üres, a vizsgált kód nem küld Authorization fejlécet, miközben a render-végpont bearer-tokenes hitelesítést kíván.]
 
 ## Dolgozati felhasználás
 
-A renderer alkalmazott eszközeit, konfigurációját és elkülönítési eljárását a módszertani részben lehet bemutatni; a végpont és a PDF-beállítások a rendszer eredményei közé tartoznak. A futtatott renderelési tesztek megfigyeléseit külön kell közölni. A generálás utáni PDF-méretkorlát és a telepítési erőforráskorlátok hiánya a megvitatás része lehet; a `MAX_PDF_BYTES` értékét nem szabad a Chromium memóriahasználatának felső korlátjaként értelmezni.
+A renderer alkalmazott eszközeit, konfigurációját és elkülönítési eljárását a módszertani részben lehet bemutatni; a végpont és a PDF-beállítások a rendszer eredményei közé tartoznak. A backend-integráció kódja a vizsgált `develop` verzióban jelen van, de futó integrációt nem ellenőriztem. A futtatott renderelési tesztek megfigyeléseit külön kell közölni. A generálás utáni PDF-méretkorlát és a telepítési erőforráskorlátok hiánya a megvitatás része lehet; a `MAX_PDF_BYTES` értékét nem szabad a Chromium memóriahasználatának felső korlátjaként értelmezni.

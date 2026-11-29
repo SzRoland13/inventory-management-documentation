@@ -21,6 +21,8 @@ A készletmozgás-lekérdezés a termék- és raktárvállalatot is az aktuális
 
 Az API az elsődleges egység mennyiségét a másodlagos egység konfigurálásától függően alakítja. Ha van másodlagos egység, a facade a tárolt mennyiséget az `secondaryUnitsPerMainUnit` faktorral osztja, nyolc tizedesjegyre, `HALF_UP` kerekítéssel adja vissza főegységben, és külön visszaadja a másodlagos mennyiséget is.
 
+A termékhez beállítható opcionális minimális készletmennyiség a termék fő mértékegységében. Ez nem változtatja meg a könyvelési szabályokat; az irányítópult az elérhető egyenlegadatokból képez alacsonykészlet-jelzést. A jelzés lekérdezési korlátait és azt, hogy nem teljes vállalati összesítés, az [irányítópult leírása](iranyitopult-jelentesek-es-ertekesites.md) rögzíti.
+
 ## Bemenetek és kimenetek
 
 - Egyenlegszűrők: `page`, `size`, `search`, `productId`, `warehouseId`.
@@ -40,12 +42,13 @@ A készlet-végpontokat kizárólag `ADMIN` és `MANAGER` használhatja. A szerv
 - A készletkönyvelő service az archivált raktárba történő könyvelést elutasítja, a negatív egyenleget pedig hibával blokkolja. A készletoldali controller csak GET útvonalakat tesz közzé.
 - Az egyenleglista nullás értékeket is visszaad az aktív termék–aktív raktár párokhoz, míg a mozgástörténet raktárstátusz szerinti szűrés nélkül a korábbi mozgásokat is lekérheti.
 - A Jira `IM-57`/`IM-58` jövőbeni bejövő/kimenő mennyiségi előrejelzést ír le nyitott bizonylatok alapján; ilyen adat a jelenlegi olvasó API-k válaszában nem szerepel.
+- A backend új belső `findEffectiveStockThrough` lekérdezése a megadott időpontig hatályos mozgásokból képez készletpillanatképet; ezt a leltáregyeztetési folyamat használja. Ez nem változtatja meg a készletoldal mozgáslistájának `createdAt` alapú dátumszűrését.
 
 ## Kapcsolódó funkciók
 
 - [Raktárak kezelése](raktarak-kezelese.md) — a raktárak vállalati hatóköre, állapota és típusa meghatározza az egyenleglista elemeit és a könyvelési szabályokat.
 - Bizonylatok és raktári műveletek — a készletmozgások a könyvelt beérkeztetés, kiadás, átadás, visszáru és korrekció történetéhez kapcsolódnak; részletes leírás későbbi lépés.
-- Terméktörzs és mértékegységek — a termék státusza és egységkonverziója befolyásolja a megjelenített mennyiséget; későbbi dokumentáció.
+- [Terméktörzs és katalógusbeállítások](termektorzs-es-katalogusbeallitasok.md) — a termék státusza, minimális készletszintje és egységkonverziója kapcsolódik a készletnézethez.
 
 ## Kódhelyek
 
@@ -62,9 +65,9 @@ A készlet-végpontokat kizárólag `ADMIN` és `MANAGER` használhatja. A szerv
 
 ## Ellenőrzési bizonyíték
 
-- Repository / ág / commit: frontend `feature/IM-63` @ `07d40bf90140d88df760369994a331bc70893f34`; backend `feature/IM-63` @ `81c7b98f2bbde0093eaf62ba1b52f18724b88f44`.
-- Munkafa: a frontend készlet- és raktárfájljai, valamint a backend stock/warehouse fájljai nem módosultak; a backend bizonylatfolyamatainak külön, nem commitolt módosításai vannak.
-- Jira: az [IM-55](https://szaboroland1213.atlassian.net/browse/IM-55) és [IM-56](https://szaboroland1213.atlassian.net/browse/IM-56) az alap olvasási nézetet tervezi. A bejövő/kimenő előrejelzés [IM-57](https://szaboroland1213.atlassian.net/browse/IM-57) és [IM-58](https://szaboroland1213.atlassian.net/browse/IM-58) feladata a lekérdezéskor `To Do` állapotú volt.
+- Repository / ág / commit: frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b`; backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e`.
+- Munkafa: a frontend és backend munkafája tiszta volt. A backend-változás új, hatályos idő szerinti készletpillanatkép-lekérdezést ad a leltáregyeztetéshez; a termék minimális készletküszöbe a termékadat API-ján szerepel.
+- Jira: az [IM-55](https://szaboroland1213.atlassian.net/browse/IM-55) és [IM-56](https://szaboroland1213.atlassian.net/browse/IM-56) az alap olvasási nézetet tervezi. A bejövő/kimenő előrejelzés [IM-57](https://szaboroland1213.atlassian.net/browse/IM-57) és [IM-58](https://szaboroland1213.atlassian.net/browse/IM-58) feladata a 2026-11-07-i korábbi lekérdezéskor `To Do` állapotú volt; a jelenlegi Jira-státuszt nem ellenőriztem.
 - Futtatás: nem történt. A jelenlegi API- vagy UI-működés futtatási eredménye nincs rögzítve.
 - Korlát: statikus kódáttekintés; az API válaszok, dátumhatárok, lapozás és egységkerekítés nem kerültek futtatással összevetésre.
 
@@ -72,7 +75,7 @@ A készlet-végpontokat kizárólag `ADMIN` és `MANAGER` használhatja. A szerv
 
 - [ELLENŐRIZENDŐ: a mozgástörténet dátumszűrője a rögzítés (`createdAt`) vagy a mozgás hatályos (`effectiveAt`) idejére vonatkozzon-e; a jelenlegi API a `createdAt` értéket szűri és `date` mezőként adja vissza.]
 - [ELLENŐRIZENDŐ: a fő- és másodlagos mennyiségek kerekítése megfelel-e a termékek tényleges egységváltási szabályának; futtatási adat nincs.]
-- [ELLENŐRIZENDŐ: az `IM-57`/`IM-58` nyitott előrejelzési feladatai továbbra is tervezettek-e; a lekérdezéskor `To Do` státusz szerepelt.]
+- [ELLENŐRIZENDŐ: az IM-57/IM-58 szerinti bejövő/kimenő készlet-előrejelzés aktuális követelménye és státusza; az API-kódban ilyen előrejelzési adatot nem találtam, a Jira utolsó ismert állapota 2026-11-07-i.]
 - [FUTTATÁS SZÜKSÉGES: szerepkör-, cégizolációs, lapozási, dátumhatár- és egységkonverziós esetek teszteredménye.]
 
 ## Dolgozati felhasználás

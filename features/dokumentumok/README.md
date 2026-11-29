@@ -22,11 +22,11 @@ Ez a mappastruktúra a Jira feladatcsaládjainak és a kódban látható folyama
 3. A raktári műveletek külön fejezetben szerepelnek. A tranzit, visszáru, karantén és leltár mind saját készletmozgási szabályt jelent.
 4. A kereskedelmi bizonylatok külön fejezetet kapnak, hogy a pénzügyi számlázás és a jóváírás ne legyen összetéveszthető az áru fizikai mozgásával.
 
-Az első három terület kódját és Jira-leírásait külön kell ellenőrizni. A kereskedelmi számlák, jóváírások és egyeztetési/jóváhagyási folyamatok a lekérdezéskor nyitott Jira-alfeladatok voltak; ezek dokumentációja csak a tényleges kód felülvizsgálata után állíthat működésről bármit.
+A négy terület kódját a `develop` verziók alapján ellenőriztem. A kereskedelmi számlák, jóváírások és egyeztetési/jóváhagyási folyamatok egy része már a kódban szerepel, beleértve a nem mentő preview végpontot is. A korábban feljegyzett Jira-státuszok történetiek; aktuális státuszt új Jira-lekérdezés nélkül nem állítok.
 
 ## Aktuális munkastátusz
 
-Az alapfolyamat/teljesítés, a fájlok/PDF-ek/eseménytörténet, a raktári műveletek és a kereskedelmi bizonylatok külön dokumentumot kaptak. A leírások statikus kódáttekintésen alapulnak; egyik folyamatot sem futtattam. A kereskedelmi funkciók egy része kódban jelen van, miközben Jira-alfeladataik `To Do` állapotúak; ezért ott a jelenlegi kód és a nyitott fejlesztési terv külön szerepel. A backend `feature/IM-63` @ `b4f7c883f4ee30cb9516cf6d5a2ecfea0e3ef058`, a frontend `feature/IM-63` @ `d237b0476ba8fbe149926dd1a85dfdacaf4cb8b0` verzión állt a vizsgálatkor. A backend munkafájában dokumentumhoz tartozó lokalizációs és tesztmódosítások voltak; ezeket külön kell kezelni a commitban lévő forráskódtól.
+Az alapfolyamat/teljesítés, a fájlok/PDF-ek/eseménytörténet, a raktári műveletek és a kereskedelmi bizonylatok külön dokumentumban szerepelnek. A dokumentumok a backend `develop` @ `2989cd5e1e3d2dd81f6621d54f7f7e10a1420f1e` és frontend `develop` @ `8b1eb3658165a097364d02475249644134b5fa1b` állapotát rögzítik. Statikus kódáttekintés történt; egyik folyamatot sem futtattam. A munkafák tiszták voltak.
 
 ## Jira státuszok a vizsgálatkor
 
